@@ -94,42 +94,52 @@
 </div>
 
 <script>
-// Gist raw URL - 存放最新隧道地址
-const GIST_RAW = 'https://gist.githubusercontent.com/caiqunshuang-maker/985905553996cbcb78ce0924c94ac4ac/raw/workbuddy-url.txt';
+// Gist 配置（存最新隧道地址）
+const GIST_ID = '985905553996cbcb78ce0924c94ac4ac';
+const GIST_FILE = 'workbuddy-url.txt';
+const GIST_API = `https://api.github.com/gists/${GIST_ID}`;
+const GIST_RAW = `https://gist.githubusercontent.com/caiqunshuang-maker/${GIST_ID}/raw/${GIST_FILE}`;
 
 async function load() {
   const status = document.getElementById('status');
   const btn = document.getElementById('enterBtn');
   const urlBox = document.getElementById('urlBox');
+  let url = null;
+
+  // 方式1：GitHub API（无 CDN 缓存，最可靠；公开 gist 无需 token）
   try {
-    // 尝试直接请求 gist raw（可能 CORS 限制，备选方案在后面）
-    let url = null;
+    const r = await fetch(GIST_API, { cache: 'no-store' });
+    if (r.ok) {
+      const j = await r.json();
+      url = (j.files[GIST_FILE]?.content || '').trim();
+    }
+  } catch (e) {}
+
+  // 方式2：raw（CDN 有缓存，兜底）
+  if (!url) {
     try {
-      const r = await fetch(GIST_RAW, { cache: 'no-store' });
-      if (r.ok) url = (await r.text()).trim();
-    } catch (e) { /* cors 失败走备选 */ }
+      const r2 = await fetch(GIST_RAW, { cache: 'no-store' });
+      if (r2.ok) url = (await r2.text()).trim();
+    } catch (e2) {}
+  }
 
-    if (!url) {
-      // 备选：通过 jsonp 或 cors 代理
-      try {
-        const r2 = await fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(GIST_RAW), { cache: 'no-store' });
-        if (r2.ok) url = (await r2.text()).trim();
-      } catch (e2) {}
-    }
+  // 方式3：CORS 代理兜底
+  if (!url) {
+    try {
+      const r3 = await fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(GIST_RAW), { cache: 'no-store' });
+      if (r3.ok) url = (await r3.text()).trim();
+    } catch (e3) {}
+  }
 
-    if (url && url.startsWith('http')) {
-      status.textContent = '✅ 地址已更新';
-      status.className = 'status';
-      btn.href = url;
-      btn.disabled = false;
-      urlBox.textContent = url;
-      urlBox.style.display = 'block';
-    } else {
-      status.textContent = '⚠️ 未获取到地址（电脑可能没开机）';
-      status.className = 'status';
-    }
-  } catch (e) {
-    status.textContent = '⚠️ 获取失败';
+  if (url && url.startsWith('http')) {
+    status.textContent = '✅ 地址已更新';
+    status.className = 'status';
+    btn.href = url;
+    btn.disabled = false;
+    urlBox.textContent = url;
+    urlBox.style.display = 'block';
+  } else {
+    status.textContent = '⚠️ 未获取到地址（电脑可能没开机）';
     status.className = 'status';
   }
 }
