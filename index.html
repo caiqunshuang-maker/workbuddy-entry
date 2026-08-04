@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>御前指挥部 - 入口</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    padding: 20px;
+  }
+  .card {
+    background: rgba(255,255,255,0.12);
+    backdrop-filter: blur(12px);
+    border-radius: 20px;
+    padding: 40px 36px;
+    max-width: 420px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+  }
+  .emoji { font-size: 52px; margin-bottom: 12px; }
+  h1 { font-size: 24px; font-weight: 700; margin-bottom: 6px; }
+  .sub { font-size: 13px; opacity: 0.85; margin-bottom: 24px; }
+  .status {
+    background: rgba(0,0,0,0.2);
+    border-radius: 12px;
+    padding: 14px;
+    font-size: 14px;
+    margin-bottom: 20px;
+    word-break: break-all;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .status.loading::after {
+    content: '';
+    width: 14px; height: 14px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .btn {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    background: #fff;
+    color: #5b6af0;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.2); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  .tip { font-size: 12px; opacity: 0.75; margin-top: 16px; line-height: 1.6; }
+  .url-box {
+    background: rgba(0,0,0,0.15);
+    border-radius: 8px;
+    padding: 8px;
+    font-size: 11px;
+    margin-top: 10px;
+    word-break: break-all;
+    display: none;
+  }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="emoji">🏰</div>
+  <h1>御前指挥部</h1>
+  <div class="sub">个人生活管理 · 自动获取最新地址</div>
+  <div class="status" id="status">正在获取最新地址...</div>
+  <a class="btn" id="enterBtn" href="#" disabled>进入指挥部</a>
+  <div class="tip">
+    💡 电脑开机后等 1 分钟再点进入<br>
+    如果提示"无法访问"，说明电脑还没开机/服务器未启动
+  </div>
+  <div class="url-box" id="urlBox"></div>
+</div>
+
+<script>
+// Gist raw URL - 存放最新隧道地址
+const GIST_RAW = 'https://gist.githubusercontent.com/caiqunshuang-maker/985905553996cbcb78ce0924c94ac4ac/raw/workbuddy-url.txt';
+
+async function load() {
+  const status = document.getElementById('status');
+  const btn = document.getElementById('enterBtn');
+  const urlBox = document.getElementById('urlBox');
+  try {
+    // 尝试直接请求 gist raw（可能 CORS 限制，备选方案在后面）
+    let url = null;
+    try {
+      const r = await fetch(GIST_RAW, { cache: 'no-store' });
+      if (r.ok) url = (await r.text()).trim();
+    } catch (e) { /* cors 失败走备选 */ }
+
+    if (!url) {
+      // 备选：通过 jsonp 或 cors 代理
+      try {
+        const r2 = await fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(GIST_RAW), { cache: 'no-store' });
+        if (r2.ok) url = (await r2.text()).trim();
+      } catch (e2) {}
+    }
+
+    if (url && url.startsWith('http')) {
+      status.textContent = '✅ 地址已更新';
+      status.className = 'status';
+      btn.href = url;
+      btn.disabled = false;
+      urlBox.textContent = url;
+      urlBox.style.display = 'block';
+    } else {
+      status.textContent = '⚠️ 未获取到地址（电脑可能没开机）';
+      status.className = 'status';
+    }
+  } catch (e) {
+    status.textContent = '⚠️ 获取失败';
+    status.className = 'status';
+  }
+}
+load();
+</script>
+</body>
+</html>
